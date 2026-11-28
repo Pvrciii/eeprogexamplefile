@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "level": 1,
+    "prompt": "V = 12 V, R = 4 Ω. What is current I?",
+    "choices": ["3 A", "48 A", "0.33 A"],
+    "answer": "3 A",
+    "explanation": "Using Ohm's Law: I = V / R = 12 / 4 = 3 A."
+  },
+  {
+    "id": 2,
+    "level": 1,
+    "prompt": "I = 2 A, R = 6 Ω. What is voltage V?",
+    "choices": ["3 V", "12 V", "8 V"],
+    "answer": "12 V",
+    "explanation": "Using Ohm's Law: V = I * R = 2 * 6 = 12 V."
+  },
+  {
+    "id": 3,
+    "level": 1,
+    "prompt": "V = 10 V, I = 5 A. What is resistance R?",
+    "choices": ["50 Ω", "2 Ω", "15 Ω"],
+    "answer": "2 Ω",
+    "explanation": "Using Ohm's Law: R = V / I = 10 / 5 = 2 Ω."
+  },
+  {
+    "id": 4,
+    "level": 1,
+    "prompt": "Color code: Red (2), Violet (7), Brown (x10).",
+    "choices": ["270 Ω", "2.7 kΩ", "27 Ω"],
+    "answer": "270 Ω",
+    "explanation": "2 and 7 give 27, multiplied by 10 = 270 Ω."
+  },
+  {
+    "id": 5,
+    "level": 2,
+    "prompt": "V = 9 V, I = 3 A. What is power P?",
+    "choices": ["3 W", "27 W", "12 W"],
+    "answer": "27 W",
+    "explanation": "Electric power: P = V * I = 9 * 3 = 27 W."
+  },
+  {
+    "id": 6,
+    "level": 2,
+    "prompt": "Two 10 Ω resistors in series. Total resistance?",
+    "choices": ["5 Ω", "20 Ω", "100 Ω"],
+    "answer": "20 Ω",
+    "explanation": "Series resistors add up: R_total = 10 + 10 = 20 Ω."
+  }
+]
