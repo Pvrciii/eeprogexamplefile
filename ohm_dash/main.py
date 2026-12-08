@@ -7,6 +7,9 @@ import pygame
 pygame.init()
 WIDTH, HEIGHT = 800, 600
 FPS = 60
+BASE_ANSWER_TIME_SECONDS = 10.0
+ANSWER_TIME_REDUCTION_PER_LEVEL = 0.25
+MIN_ANSWER_TIME_SECONDS = 1.25
 
 BASE_DIR = Path(__file__).resolve().parent
 QUESTIONS_FILE = BASE_DIR / "data" / "ee_questions.json"
@@ -70,7 +73,14 @@ def pick_question(questions, level, recent_ids):
 def spawn_wave(question, level):
     choices = question["choices"][:]
     random.shuffle(choices)
-    speed = 115 + (level - 1) * 45
+    answer_time_seconds = max(
+        MIN_ANSWER_TIME_SECONDS,
+        BASE_ANSWER_TIME_SECONDS - (level - 1) * ANSWER_TIME_REDUCTION_PER_LEVEL,
+    )
+    player_y = HEIGHT - 75
+    collision_y = player_y - 16 - 52 // 2
+    fall_distance = collision_y - 150
+    speed = fall_distance / answer_time_seconds
     cards = []
     for lane_idx, choice_text in enumerate(choices[:3]):
         cards.append({
