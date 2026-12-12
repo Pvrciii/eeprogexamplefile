@@ -14,6 +14,8 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_FILE = BASE_DIR / "config.json"
 GAME_FILE = BASE_DIR / "main.py"
+HIGH_SCORE_FILE = BASE_DIR / "high_score.json"
+MISSED_QUESTIONS_FILE = BASE_DIR / "last_missed.json"
 
 DEFAULT_CONFIG = {
     "window": {"width": 800, "height": 600, "title": "Ohm Dash - EE Arcade Game"},
@@ -73,6 +75,65 @@ root.minsize(500, 400)
 
 game_process = None
 status_text = tk.StringVar(value="Catch the right EE answer in the falling lanes!")
+high_score_text = tk.StringVar(value="High Score: 0")
+
+
+def load_high_score():
+    try:
+        with HIGH_SCORE_FILE.open("r", encoding="utf-8") as score_file:
+            return int(json.load(score_file).get("high_score", 0))
+    except (OSError, TypeError, ValueError, json.JSONDecodeError):
+        return 0
+
+
+def load_missed_questions():
+    try:
+        with MISSED_QUESTIONS_FILE.open("r", encoding="utf-8") as missed_file:
+            data = json.load(missed_file)
+        return data if isinstance(data, list) else []
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+high_score_text.set(f"High Score: {load_high_score()}")
+
+
+def show_learn_mode():
+    """Show the questions missed in the most recently completed game."""
+    learn_window = tk.Toplevel(root)
+    learn_window.title("Ohm Dash - Learn Mode")
+    learn_window.geometry("650x480")
+    learn_window.configure(bg=BG_COLOR)
+
+    tk.Label(
+        learn_window,
+        text="LEARN MODE - MISSED QUESTIONS",
+        font=(FONT_FAMILY, int(FONTS.get("large", 26)), "bold"),
+        fg=GOLD,
+        bg=BG_COLOR,
+    ).pack(pady=(22, 12))
+
+    text_area = tk.Text(
+        learn_window,
+        wrap="word",
+        font=(FONT_FAMILY, int(FONTS.get("medium", 20))),
+        fg=TEXT_COLOR,
+        bg=PANEL_COLOR,
+        padx=16,
+        pady=12,
+        relief="flat",
+    )
+    text_area.pack(expand=True, fill="both", padx=24, pady=12)
+
+    missed = load_missed_questions()
+    if not missed:
+        text_area.insert("end", "No missed questions saved yet. Finish a game to review the questions you missed.")
+    else:
+        for index, item in enumerate(missed, start=1):
+            text_area.insert("end", f"{index}. {item.get('prompt', 'Question unavailable')}\n")
+            text_area.insert("end", f"Answer: {item.get('answer', 'Unavailable')}\n")
+            text_area.insert("end", f"Explanation: {item.get('explanation', 'No explanation available.')}\n\n")
+    text_area.configure(state="disabled")
 
 
 def start_game():
@@ -84,7 +145,10 @@ def start_game():
         status_text.set("Could not find main.py in the game folder.")
         return
     try:
-        game_process = subprocess.Popen([sys.executable, str(GAME_FILE)], cwd=str(BASE_DIR))
+        game_process = subprocess.Popen(
+            [sys.executable, str(GAME_FILE), "--start-game"],
+            cwd=str(BASE_DIR),
+        )
         root.withdraw()
         check_game_finished()
     except OSError as error:
@@ -97,6 +161,7 @@ def check_game_finished():
     else:
         root.deiconify()
         root.lift()
+        high_score_text.set(f"High Score: {load_high_score()}")
         status_text.set("Game closed. Ready for another round?")
 
 
@@ -138,6 +203,14 @@ tk.Label(
     bg=PANEL_COLOR,
 ).pack(pady=(0, 18))
 
+tk.Label(
+    menu_panel,
+    textvariable=high_score_text,
+    font=(FONT_FAMILY, int(FONTS.get("medium", 20)), "bold"),
+    fg=GOLD,
+    bg=PANEL_COLOR,
+).pack(pady=(0, 14))
+
 tk.Button(
     menu_panel,
     text="Start Game",
@@ -149,6 +222,19 @@ tk.Button(
     padx=30,
     pady=10,
     command=start_game,
+).pack(pady=8)
+
+tk.Button(
+    menu_panel,
+    text="Learn Mode",
+    font=(FONT_FAMILY, int(FONTS.get("medium", 20))),
+    fg=BG_COLOR,
+    bg=GREEN,
+    activebackground=GOLD,
+    relief="flat",
+    padx=24,
+    pady=7,
+    command=show_learn_mode,
 ).pack(pady=8)
 
 tk.Button(

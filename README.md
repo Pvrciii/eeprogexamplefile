@@ -46,9 +46,9 @@ Use **Left/Right** or **A/D** to change lanes. Press **Space** or **Enter** to s
 
 ## Features
 
-- **Minimum features:** Three-lane gameplay, randomized multiple-choice electrical engineering questions, score and lives tracking, increasing levels, saved high score, and a review of missed questions.
+- **Minimum features:** Three-lane gameplay, randomized multiple-choice electrical engineering questions, score and lives tracking, increasing levels, saved high score, and a Learn Mode review of missed questions.
 - **Graphical customization:** `ohm_dash/config.json` controls window size, frame rate, title, font sizes, and colors. It can also point to a background image or GIF. Background paths are relative to the `ohm_dash` folder unless absolute. Supported fit modes are `cover`, `contain`, and `stretch`.
-- **Tkinter launcher:** `ohm_dash/gui.py` reads the same JSON configuration and launches the Pygame game.
+- **Tkinter launcher:** `ohm_dash/gui.py` reads the same JSON configuration, displays the saved high score, provides a Learn Mode window, and launches the Pygame game. The game saves missed-question details to `ohm_dash/last_missed.json` when a run ends.
 - **Assets:** Place media files in `ohm_dash/assets/` and set the corresponding path in `config.json`.
 - **Extensions:** [Add any planned or completed extensions here.]
 

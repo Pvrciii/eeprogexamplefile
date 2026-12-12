@@ -1,3 +1,4 @@
+import argparse
 import json
 import random
 from pathlib import Path
@@ -14,6 +15,7 @@ BASE_DIR = Path(__file__).resolve().parent
 CONFIG_FILE = BASE_DIR / "config.json"
 QUESTIONS_FILE = BASE_DIR / "data" / "ee_questions.json"
 HIGH_SCORE_FILE = BASE_DIR / "high_score.json"
+MISSED_QUESTIONS_FILE = BASE_DIR / "last_missed.json"
 
 DEFAULT_CONFIG = {
     "window": {"width": 800, "height": 600, "fps": 60, "title": "Ohm Dash - EE Arcade Game"},
@@ -153,6 +155,19 @@ def save_high_score(score):
         json.dump({"high_score": score}, f, indent=2)
 
 
+def save_missed_questions(items):
+    """Save missed question details for the Tkinter Learn Mode screen."""
+    review_items = [
+        {key: item.get(key, "") for key in ("prompt", "answer", "explanation")}
+        for item in items
+    ]
+    try:
+        with open(MISSED_QUESTIONS_FILE, "w", encoding="utf-8") as f:
+            json.dump(review_items, f, indent=2, ensure_ascii=False)
+    except OSError as exc:
+        print(f"Could not save Learn Mode questions: {exc}")
+
+
 def pick_question(questions, level, recent_ids):
     pool = [q for q in questions if q.get("level", 1) <= level and q["id"] not in recent_ids]
     if not pool:
@@ -197,11 +212,11 @@ def draw_centered_text(surface, text, font, color, center_x, y):
     return rect
 
 
-def main():
+def main(start_immediately=False):
     questions = load_questions()
     high_score = load_high_score()
 
-    state = "START"  # "START", "PLAYING", "GAME_OVER"
+    state = "PLAYING" if start_immediately else "START"  # "START", "PLAYING", "GAME_OVER"
     player_lane = 1
     score = 0
     lives = 3
@@ -231,6 +246,9 @@ def main():
         feedback_timer = 0.0
         current_q = pick_question(questions, level, recent_ids)
         cards = spawn_wave(current_q, level)
+
+    if start_immediately:
+        start_new_game()
 
     running = True
     while running:
@@ -321,6 +339,7 @@ def main():
                 if score > high_score:
                     high_score = score
                     save_high_score(high_score)
+                save_missed_questions(missed_items)
                 state = "GAME_OVER"
             elif wave_cleared or not cards:
                 current_q = pick_question(questions, level, recent_ids)
@@ -459,4 +478,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Ohm Dash electrical engineering arcade game")
+    parser.add_argument(
+        "--start-game",
+        action="store_true",
+        help="skip the Pygame start menu and begin playing immediately",
+    )
+    args = parser.parse_args()
+    main(start_immediately=args.start_game)
