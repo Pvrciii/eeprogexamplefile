@@ -1,0 +1,30 @@
+{
+  "window": {
+    "width": 800,
+    "height": 600,
+    "fps": 60,
+    "title": "Ohm Dash - EE Arcade Game"
+  },
+  "fonts": {
+    "family": "arial",
+    "title": 44,
+    "large": 26,
+    "medium": 20,
+    "small": 16
+  },
+  "colors": {
+    "background": [18, 24, 38],
+    "lane_line": [42, 56, 82],
+    "panel": [30, 41, 64],
+    "player": [0, 220, 140],
+    "card": [245, 248, 255],
+    "text_dark": [20, 25, 35],
+    "text_light": [240, 244, 250],
+    "accent": [255, 200, 60],
+    "danger": [235, 85, 85]
+  },
+  "media": {
+    "background": "",
+    "background_fit": "cover"
+  }
+}

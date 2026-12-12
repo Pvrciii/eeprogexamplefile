@@ -3,39 +3,133 @@ import random
 from pathlib import Path
 import pygame
 
+try:
+    from PIL import Image, ImageSequence
+except ImportError:
+    Image = None
+    ImageSequence = None
+
 # --- Setup & Paths ---
+BASE_DIR = Path(__file__).resolve().parent
+CONFIG_FILE = BASE_DIR / "config.json"
+QUESTIONS_FILE = BASE_DIR / "data" / "ee_questions.json"
+HIGH_SCORE_FILE = BASE_DIR / "high_score.json"
+
+DEFAULT_CONFIG = {
+    "window": {"width": 800, "height": 600, "fps": 60, "title": "Ohm Dash - EE Arcade Game"},
+    "fonts": {"family": "arial", "title": 44, "large": 26, "medium": 20, "small": 16},
+    "colors": {
+        "background": [18, 24, 38], "lane_line": [42, 56, 82], "panel": [30, 41, 64],
+        "player": [0, 220, 140], "card": [245, 248, 255], "text_dark": [20, 25, 35],
+        "text_light": [240, 244, 250], "accent": [255, 200, 60], "danger": [235, 85, 85]
+    },
+    "media": {"background": "", "background_fit": "cover"}
+}
+
+
+def load_config():
+    """Load config.json, filling missing values from built-in defaults."""
+    config = json.loads(json.dumps(DEFAULT_CONFIG))
+    if CONFIG_FILE.exists():
+        try:
+            with CONFIG_FILE.open("r", encoding="utf-8") as config_file:
+                supplied = json.load(config_file)
+            for section, values in supplied.items():
+                if isinstance(values, dict) and isinstance(config.get(section), dict):
+                    config[section].update(values)
+        except (json.JSONDecodeError, OSError) as exc:
+            print(f"Could not read {CONFIG_FILE.name}; using defaults ({exc}).")
+    return config
+
+
+CONFIG = load_config()
 pygame.init()
-WIDTH, HEIGHT = 800, 600
-FPS = 60
+WIDTH = max(1, int(CONFIG["window"].get("width", 800)))
+HEIGHT = max(1, int(CONFIG["window"].get("height", 600)))
+FPS = max(1, int(CONFIG["window"].get("fps", 60)))
 BASE_ANSWER_TIME_SECONDS = 10.0
 ANSWER_TIME_REDUCTION_PER_LEVEL = 0.25
 MIN_ANSWER_TIME_SECONDS = 1.25
 
-BASE_DIR = Path(__file__).resolve().parent
-QUESTIONS_FILE = BASE_DIR / "data" / "ee_questions.json"
-HIGH_SCORE_FILE = BASE_DIR / "high_score.json"
-
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("Ohm Dash - EE Arcade Game")
+pygame.display.set_caption(str(CONFIG["window"].get("title", "Ohm Dash - EE Arcade Game")))
 clock = pygame.time.Clock()
 
-FONT_TITLE = pygame.font.SysFont("arial", 44, bold=True)
-FONT_LG = pygame.font.SysFont("arial", 26, bold=True)
-FONT_MD = pygame.font.SysFont("arial", 20)
-FONT_SM = pygame.font.SysFont("arial", 16)
+FONTS = CONFIG["fonts"]
+FONT_FAMILY = FONTS.get("family", "arial")
+FONT_TITLE = pygame.font.SysFont(FONT_FAMILY, int(FONTS.get("title", 44)), bold=True)
+FONT_LG = pygame.font.SysFont(FONT_FAMILY, int(FONTS.get("large", 26)), bold=True)
+FONT_MD = pygame.font.SysFont(FONT_FAMILY, int(FONTS.get("medium", 20)))
+FONT_SM = pygame.font.SysFont(FONT_FAMILY, int(FONTS.get("small", 16)))
 
-# Colors
-BG_COLOR = (18, 24, 38)
-LANE_LINE = (42, 56, 82)
-PANEL_COLOR = (30, 41, 64)
-PLAYER_COLOR = (0, 220, 140)
-CARD_COLOR = (245, 248, 255)
-TEXT_DARK = (20, 25, 35)
-TEXT_LIGHT = (240, 244, 250)
-ACCENT_GOLD = (255, 200, 60)
-DANGER_RED = (235, 85, 85)
+# Colors are RGB lists in config.json.
+COLORS = CONFIG["colors"]
+def color(name, default):
+    value = COLORS.get(name, default)
+    try:
+        return tuple(max(0, min(255, int(channel))) for channel in value[:3])
+    except (TypeError, ValueError):
+        return default
+
+BG_COLOR = color("background", (18, 24, 38))
+LANE_LINE = color("lane_line", (42, 56, 82))
+PANEL_COLOR = color("panel", (30, 41, 64))
+PLAYER_COLOR = color("player", (0, 220, 140))
+CARD_COLOR = color("card", (245, 248, 255))
+TEXT_DARK = color("text_dark", (20, 25, 35))
+TEXT_LIGHT = color("text_light", (240, 244, 250))
+ACCENT_GOLD = color("accent", (255, 200, 60))
+DANGER_RED = color("danger", (235, 85, 85))
+
+
+def load_background_frames():
+    """Load a background image or animated GIF. Paths are relative to this file."""
+    media_path = str(CONFIG["media"].get("background", "")).strip()
+    if not media_path:
+        return [], [1000]
+    path = Path(media_path)
+    if not path.is_absolute():
+        path = BASE_DIR / path
+    if not path.is_file():
+        print(f"Background not found: {path}; using the solid background color.")
+        return [], [1000]
+
+    fit = CONFIG["media"].get("background_fit", "cover")
+    try:
+        if path.suffix.lower() == ".gif" and Image is not None:
+            frames, durations = [], []
+            with Image.open(path) as gif:
+                for frame in ImageSequence.Iterator(gif):
+                    rgba = frame.convert("RGBA")
+                    frame_surface = pygame.image.fromstring(rgba.tobytes(), rgba.size, "RGBA")
+                    frame_surface = fit_background(frame_surface, fit)
+                    frames.append(frame_surface)
+                    durations.append(max(20, int(frame.info.get("duration", 100))))
+            return frames, durations
+        image = fit_background(pygame.image.load(str(path)).convert(), fit)
+        return [image], [1000]
+    except (pygame.error, OSError, ValueError) as exc:
+        print(f"Could not load background {path}: {exc}")
+        return [], [1000]
+
+
+def fit_background(image, fit):
+    if fit == "stretch":
+        return pygame.transform.smoothscale(image, (WIDTH, HEIGHT))
+    source_w, source_h = image.get_size()
+    scale = min(WIDTH / source_w, HEIGHT / source_h) if fit == "contain" else max(WIDTH / source_w, HEIGHT / source_h)
+    scaled = pygame.transform.smoothscale(image, (int(source_w * scale), int(source_h * scale)))
+    if fit == "contain":
+        canvas = pygame.Surface((WIDTH, HEIGHT))
+        canvas.fill(BG_COLOR)
+        canvas.blit(scaled, ((WIDTH - scaled.get_width()) // 2, (HEIGHT - scaled.get_height()) // 2))
+        return canvas
+    crop = pygame.Rect(0, 0, WIDTH, HEIGHT)
+    crop.center = scaled.get_rect().center
+    return scaled.subsurface(crop).copy()
 
 LANES = [WIDTH // 6, WIDTH // 2, (WIDTH * 5) // 6]
+BACKGROUND_FRAMES, BACKGROUND_DURATIONS = load_background_frames()
 
 
 def load_questions():
@@ -120,6 +214,8 @@ def main():
 
     current_q = None
     cards = []
+    background_index = 0
+    background_elapsed = 0
 
     def start_new_game():
         nonlocal player_lane, score, lives, level, recent_ids, missed_items
@@ -139,6 +235,11 @@ def main():
     running = True
     while running:
         dt = min(clock.tick(FPS) / 1000.0, 0.05)
+        background_elapsed += int(dt * 1000)
+        if len(BACKGROUND_FRAMES) > 1:
+            while background_elapsed >= BACKGROUND_DURATIONS[background_index]:
+                background_elapsed -= BACKGROUND_DURATIONS[background_index]
+                background_index = (background_index + 1) % len(BACKGROUND_FRAMES)
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -226,7 +327,11 @@ def main():
                 cards = spawn_wave(current_q, level)
 
         # --- Draw ---
-        screen.fill(BG_COLOR)
+        if BACKGROUND_FRAMES:
+            screen.fill(BG_COLOR)
+            screen.blit(BACKGROUND_FRAMES[background_index], (0, 0))
+        else:
+            screen.fill(BG_COLOR)
 
         if state == "START":
             draw_centered_text(screen, "OHM DASH", FONT_TITLE, ACCENT_GOLD, WIDTH // 2, 130)
