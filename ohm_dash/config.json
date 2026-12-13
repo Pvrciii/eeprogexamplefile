@@ -6,7 +6,7 @@
     "title": "Ohm Dash - EE Arcade Game"
   },
   "fonts": {
-    "family": "arial",
+    "family": "Bahnschrift",
     "title": 44,
     "large": 26,
     "medium": 20,
@@ -24,7 +24,7 @@
     "danger": [235, 85, 85]
   },
   "media": {
-    "background": "",
+    "background": "assets/start_menu_matrix_frames.zip",
     "background_fit": "cover"
   }
 }

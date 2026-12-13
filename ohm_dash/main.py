@@ -1,7 +1,10 @@
 import argparse
 import atexit
+import io
 import json
+import math
 import random
+import zipfile
 from pathlib import Path
 import pygame
 
@@ -20,13 +23,13 @@ MISSED_QUESTIONS_FILE = BASE_DIR / "last_missed.json"
 
 DEFAULT_CONFIG = {
     "window": {"width": 800, "height": 600, "fps": 60, "title": "Ohm Dash - EE Arcade Game"},
-    "fonts": {"family": "arial", "title": 44, "large": 26, "medium": 20, "small": 16},
+    "fonts": {"family": "Bahnschrift", "title": 44, "large": 26, "medium": 20, "small": 16},
     "colors": {
         "background": [18, 24, 38], "lane_line": [42, 56, 82], "panel": [30, 41, 64],
         "player": [0, 220, 140], "card": [245, 248, 255], "text_dark": [20, 25, 35],
         "text_light": [240, 244, 250], "accent": [255, 200, 60], "danger": [235, 85, 85]
     },
-    "media": {"background": "", "background_fit": "cover"}
+    "media": {"background": "assets/start_menu_matrix_frames.zip", "background_fit": "cover"}
 }
 
 
@@ -60,10 +63,23 @@ clock = pygame.time.Clock()
 
 FONTS = CONFIG["fonts"]
 FONT_FAMILY = FONTS.get("family", "arial")
-FONT_TITLE = pygame.font.SysFont(FONT_FAMILY, int(FONTS.get("title", 44)), bold=True)
-FONT_LG = pygame.font.SysFont(FONT_FAMILY, int(FONTS.get("large", 26)), bold=True)
-FONT_MD = pygame.font.SysFont(FONT_FAMILY, int(FONTS.get("medium", 20)))
-FONT_SM = pygame.font.SysFont(FONT_FAMILY, int(FONTS.get("small", 16)))
+FONT_FILE = BASE_DIR / "assets" / "fonts" / "Race Sport.ttf"
+
+
+def load_game_font(size, bold=False):
+    try:
+        font = pygame.font.Font(str(FONT_FILE), size)
+        if bold:
+            font.set_bold(True)
+        return font
+    except (OSError, pygame.error):
+        return pygame.font.SysFont(FONT_FAMILY, size, bold=bold)
+
+
+FONT_TITLE = load_game_font(int(FONTS.get("title", 44)), bold=True)
+FONT_LG = load_game_font(int(FONTS.get("large", 26)), bold=True)
+FONT_MD = load_game_font(int(FONTS.get("medium", 20)))
+FONT_SM = load_game_font(int(FONTS.get("small", 16)))
 
 # Colors are RGB lists in config.json.
 COLORS = CONFIG["colors"]
@@ -83,6 +99,7 @@ TEXT_DARK = color("text_dark", (20, 25, 35))
 TEXT_LIGHT = color("text_light", (240, 244, 250))
 ACCENT_GOLD = color("accent", (255, 200, 60))
 DANGER_RED = color("danger", (235, 85, 85))
+NEON_GREEN = (57, 255, 20)
 
 
 def load_background_frames():
@@ -99,13 +116,24 @@ def load_background_frames():
 
     fit = CONFIG["media"].get("background_fit", "cover")
     try:
+        if path.suffix.lower() == ".zip":
+            frames, durations = [], []
+            with zipfile.ZipFile(path) as frame_archive:
+                frame_names = sorted(
+                    name for name in frame_archive.namelist()
+                    if name.lower().endswith((".jpg", ".jpeg", ".png"))
+                )
+                for name in frame_names:
+                    frame_data = io.BytesIO(frame_archive.read(name))
+                    frames.append(pygame.image.load(frame_data).convert())
+                    durations.append(167)
+            return frames, durations
         if path.suffix.lower() == ".gif" and Image is not None:
             frames, durations = [], []
             with Image.open(path) as gif:
                 for frame in ImageSequence.Iterator(gif):
                     rgba = frame.convert("RGBA")
                     frame_surface = pygame.image.fromstring(rgba.tobytes(), rgba.size, "RGBA")
-                    frame_surface = fit_background(frame_surface, fit)
                     frames.append(frame_surface)
                     durations.append(max(20, int(frame.info.get("duration", 100))))
             return frames, durations
@@ -213,6 +241,32 @@ def draw_centered_text(surface, text, font, color, center_x, y):
     return rect
 
 
+GLOW_TEXT_CACHE = {}
+
+
+def draw_glowing_centered_text(surface, text, font, color, center_x, y, pulse):
+    cache_key = (text, id(font), color)
+    if cache_key not in GLOW_TEXT_CACHE:
+        base = font.render(text, True, color)
+        halos = []
+        for scale, alpha in ((1.38, 18), (1.2, 32), (1.08, 52)):
+            halo_size = (max(1, int(base.get_width() * scale)), max(1, int(base.get_height() * scale)))
+            glyph_mask = pygame.mask.from_surface(base, threshold=32)
+            halos.append((glyph_mask.scale(halo_size), alpha))
+        GLOW_TEXT_CACHE[cache_key] = (base, halos)
+
+    base, halos = GLOW_TEXT_CACHE[cache_key]
+    base_rect = base.get_rect(center=(center_x, y))
+    for halo_mask, max_alpha in halos:
+        halo = halo_mask.to_surface(
+            setcolor=(*color, int(max_alpha * pulse)),
+            unsetcolor=(0, 0, 0, 0),
+        )
+        surface.blit(halo, halo.get_rect(center=(center_x, y)))
+    surface.blit(base, base_rect)
+    return base_rect
+
+
 def main(start_immediately=False):
     # Runtime score/review data is cleared when the game exits normally.
     def restore_runtime_files():
@@ -239,8 +293,13 @@ def main(start_immediately=False):
 
     current_q = None
     cards = []
-    background_index = 0
+    debug_button_rect = pygame.Rect(WIDTH - 124, 8, 116, 32)
+    # Start on a visibly active point in the matrix animation instead of its
+    # nearly black opening frames.
+    background_index = min(60, len(BACKGROUND_FRAMES) - 1) if BACKGROUND_FRAMES else 0
     background_elapsed = 0
+    rendered_background_index = -1
+    rendered_background = None
 
     def start_new_game():
         nonlocal player_lane, score, lives, level, recent_ids, missed_items
@@ -272,6 +331,10 @@ def main(start_immediately=False):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
+
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and state == "PLAYING":
+                if debug_button_rect.collidepoint(event.pos):
+                    lives = 0
 
             if event.type == pygame.KEYDOWN:
                 if state == "START":
@@ -356,45 +419,58 @@ def main(start_immediately=False):
                 cards = spawn_wave(current_q, level)
 
         # --- Draw ---
-        if BACKGROUND_FRAMES:
+        if BACKGROUND_FRAMES and state == "START":
             screen.fill(BG_COLOR)
-            screen.blit(BACKGROUND_FRAMES[background_index], (0, 0))
+            if rendered_background_index != background_index:
+                rendered_background = fit_background(
+                    BACKGROUND_FRAMES[background_index],
+                    CONFIG["media"].get("background_fit", "cover"),
+                )
+                rendered_background_index = background_index
+            screen.blit(rendered_background, (0, 0))
         else:
             screen.fill(BG_COLOR)
 
         if state == "START":
-            draw_centered_text(screen, "OHM DASH", FONT_TITLE, ACCENT_GOLD, WIDTH // 2, 130)
-            draw_centered_text(
+            glow_pulse = 0.58 + 0.42 * (0.5 + 0.5 * math.sin(pygame.time.get_ticks() * 0.003))
+            draw_glowing_centered_text(screen, "OHM DASH", FONT_TITLE, NEON_GREEN, WIDTH // 2, 130, glow_pulse)
+            draw_glowing_centered_text(
                 screen,
                 "Catch the right EE answer in the falling lanes!",
                 FONT_MD,
                 TEXT_LIGHT,
                 WIDTH // 2,
                 195,
+                glow_pulse,
             )
-            draw_centered_text(
+            draw_glowing_centered_text(
                 screen,
                 "Move: LEFT / RIGHT or A / D",
                 FONT_MD,
                 PLAYER_COLOR,
                 WIDTH // 2,
                 265,
+                glow_pulse,
             )
-            draw_centered_text(
+            draw_glowing_centered_text(
                 screen,
                 f"High Score: {high_score}",
                 FONT_LG,
                 TEXT_LIGHT,
                 WIDTH // 2,
                 325,
+                glow_pulse,
             )
-            draw_centered_text(
+            start_panel = pygame.Rect((WIDTH - min(660, WIDTH - 48)) // 2, 362, min(660, WIDTH - 48), 116)
+            pygame.draw.rect(screen, NEON_GREEN, start_panel, width=3, border_radius=38)
+            draw_glowing_centered_text(
                 screen,
                 "Press SPACE or ENTER to Start",
                 FONT_LG,
                 ACCENT_GOLD,
                 WIDTH // 2,
                 420,
+                glow_pulse,
             )
 
         elif state == "PLAYING":
@@ -409,8 +485,11 @@ def main(start_immediately=False):
             screen.blit(FONT_MD.render(f"Level: {level}", True, PLAYER_COLOR), (340, 14))
             screen.blit(
                 FONT_MD.render(f"Lives: {lives}", True, DANGER_RED if lives == 1 else TEXT_LIGHT),
-                (WIDTH - 120, 14),
+                (WIDTH - 245, 14),
             )
+            pygame.draw.rect(screen, DANGER_RED, debug_button_rect, border_radius=8)
+            debug_label = FONT_SM.render("DEBUG: END", True, TEXT_LIGHT)
+            screen.blit(debug_label, debug_label.get_rect(center=debug_button_rect.center))
 
             draw_centered_text(screen, current_q["prompt"], FONT_LG, TEXT_LIGHT, WIDTH // 2, 68)
 
@@ -447,6 +526,16 @@ def main(start_immediately=False):
             )
 
             if not learn_mode_view:
+                panel_width = min(660, WIDTH - 48)
+                panel_height = 94
+                panel_left = (WIDTH - panel_width) // 2
+                outline_blue = (0, 82, 255)
+                review_panel = pygame.Rect(panel_left, 164, panel_width, panel_height)
+                replay_panel = pygame.Rect(panel_left, 272, panel_width, panel_height)
+                for panel in (review_panel, replay_panel):
+                    pygame.draw.rect(screen, BG_COLOR, panel, border_radius=38)
+                    pygame.draw.rect(screen, outline_blue, panel, width=7, border_radius=38)
+
                 draw_centered_text(
                     screen,
                     f"Missed Questions: {len(missed_items)}  —  Press [L] for Learn Mode",
