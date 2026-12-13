@@ -64,22 +64,42 @@ clock = pygame.time.Clock()
 FONTS = CONFIG["fonts"]
 FONT_FAMILY = FONTS.get("family", "arial")
 FONT_FILE = BASE_DIR / "assets" / "fonts" / "Race Sport.ttf"
+GAME_FONT_CACHE = {}
 
 
 def load_game_font(size, bold=False):
+    cache_key = (size, bold)
+    if cache_key in GAME_FONT_CACHE:
+        return GAME_FONT_CACHE[cache_key]
     try:
         font = pygame.font.Font(str(FONT_FILE), size)
         if bold:
             font.set_bold(True)
-        return font
     except (OSError, pygame.error):
-        return pygame.font.SysFont(FONT_FAMILY, size, bold=bold)
+        font = pygame.font.SysFont(FONT_FAMILY, size, bold=bold)
+    GAME_FONT_CACHE[cache_key] = font
+    return font
+
+
+def load_fitting_font(text, max_width, max_size, min_size=12, bold=False):
+    for size in range(max_size, min_size - 1, -1):
+        font = load_game_font(size, bold=bold)
+        if font.size(text)[0] <= max_width:
+            return font
+    return load_game_font(min_size, bold=bold)
 
 
 FONT_TITLE = load_game_font(int(FONTS.get("title", 44)), bold=True)
 FONT_LG = load_game_font(int(FONTS.get("large", 26)), bold=True)
 FONT_MD = load_game_font(int(FONTS.get("medium", 20)))
 FONT_SM = load_game_font(int(FONTS.get("small", 16)))
+FONT_GAME_OVER_TITLE = load_fitting_font("CIRCUIT OVERLOAD (GAME OVER)", WIDTH - 32, 44, bold=True)
+FONT_GAME_OVER_INFO = load_game_font(15)
+FONT_GAME_OVER_MESSAGE = load_game_font(14, bold=True)
+FONT_GAME_OVER_REPLAY = load_game_font(18, bold=True)
+FONT_LEARN_TITLE = load_game_font(19, bold=True)
+FONT_LEARN_BODY = load_game_font(11)
+FONT_LEARN_FOOTER = load_game_font(13)
 
 # Colors are RGB lists in config.json.
 COLORS = CONFIG["colors"]
@@ -100,6 +120,7 @@ TEXT_LIGHT = color("text_light", (240, 244, 250))
 ACCENT_GOLD = color("accent", (255, 200, 60))
 DANGER_RED = color("danger", (235, 85, 85))
 NEON_GREEN = (57, 255, 20)
+NEON_RED = (255, 49, 49)
 
 
 def load_background_frames():
@@ -267,6 +288,38 @@ def draw_glowing_centered_text(surface, text, font, color, center_x, y, pulse):
     return base_rect
 
 
+QUESTION_LAYOUT_CACHE = {}
+
+
+def get_question_layout(text):
+    cache_key = (text, WIDTH - 32)
+    if cache_key in QUESTION_LAYOUT_CACHE:
+        return QUESTION_LAYOUT_CACHE[cache_key]
+
+    words = text.split()
+    start_size = int(FONTS.get("large", 26))
+    for size in range(start_size, 11, -1):
+        font = load_game_font(size, bold=True)
+        lines = []
+        current_line = ""
+        for word in words:
+            candidate = f"{current_line} {word}".strip()
+            if current_line and font.size(candidate)[0] > WIDTH - 32:
+                lines.append(current_line)
+                current_line = word
+            else:
+                current_line = candidate
+        if current_line:
+            lines.append(current_line)
+        if len(lines) <= 2 and all(font.size(line)[0] <= WIDTH - 32 for line in lines):
+            QUESTION_LAYOUT_CACHE[cache_key] = (font, lines)
+            return font, lines
+
+    fallback = load_game_font(11, bold=True)
+    QUESTION_LAYOUT_CACHE[cache_key] = (fallback, [text])
+    return fallback, [text]
+
+
 def main(start_immediately=False):
     # Runtime score/review data is cleared when the game exits normally.
     def restore_runtime_files():
@@ -419,7 +472,7 @@ def main(start_immediately=False):
                 cards = spawn_wave(current_q, level)
 
         # --- Draw ---
-        if BACKGROUND_FRAMES and state == "START":
+        if BACKGROUND_FRAMES and state in ("START", "GAME_OVER"):
             screen.fill(BG_COLOR)
             if rendered_background_index != background_index:
                 rendered_background = fit_background(
@@ -491,7 +544,12 @@ def main(start_immediately=False):
             debug_label = FONT_SM.render("DEBUG: END", True, TEXT_LIGHT)
             screen.blit(debug_label, debug_label.get_rect(center=debug_button_rect.center))
 
-            draw_centered_text(screen, current_q["prompt"], FONT_LG, TEXT_LIGHT, WIDTH // 2, 68)
+            question_font, question_lines = get_question_layout(current_q["prompt"])
+            if len(question_lines) == 1:
+                draw_centered_text(screen, question_lines[0], question_font, TEXT_LIGHT, WIDTH // 2, 68)
+            else:
+                draw_centered_text(screen, question_lines[0], question_font, TEXT_LIGHT, WIDTH // 2, 55)
+                draw_centered_text(screen, question_lines[1], question_font, TEXT_LIGHT, WIDTH // 2, 87)
 
             if feedback_text:
                 color = PLAYER_COLOR if "Correct" in feedback_text or "LEVEL" in feedback_text else DANGER_RED
@@ -515,14 +573,16 @@ def main(start_immediately=False):
             draw_centered_text(screen, "PROBE", FONT_SM, TEXT_DARK, player_rect.centerx, player_rect.centery)
 
         elif state == "GAME_OVER":
-            draw_centered_text(screen, "CIRCUIT OVERLOAD (GAME OVER)", FONT_TITLE, DANGER_RED, WIDTH // 2, 70)
-            draw_centered_text(
+            glow_pulse = 0.58 + 0.42 * (0.5 + 0.5 * math.sin(pygame.time.get_ticks() * 0.003))
+            draw_glowing_centered_text(screen, "CIRCUIT OVERLOAD (GAME OVER)", FONT_GAME_OVER_TITLE, NEON_RED, WIDTH // 2, 70, glow_pulse)
+            draw_glowing_centered_text(
                 screen,
                 f"Final Score: {score}   |   High Score: {high_score}   |   Reached Level: {level}",
-                FONT_MD,
+                FONT_GAME_OVER_INFO,
                 TEXT_LIGHT,
                 WIDTH // 2,
                 125,
+                glow_pulse,
             )
 
             if not learn_mode_view:
@@ -533,42 +593,44 @@ def main(start_immediately=False):
                 review_panel = pygame.Rect(panel_left, 164, panel_width, panel_height)
                 replay_panel = pygame.Rect(panel_left, 272, panel_width, panel_height)
                 for panel in (review_panel, replay_panel):
-                    pygame.draw.rect(screen, BG_COLOR, panel, border_radius=38)
                     pygame.draw.rect(screen, outline_blue, panel, width=7, border_radius=38)
 
-                draw_centered_text(
+                draw_glowing_centered_text(
                     screen,
                     f"Missed Questions: {len(missed_items)}  —  Press [L] for Learn Mode",
-                    FONT_MD,
+                    FONT_GAME_OVER_MESSAGE,
                     ACCENT_GOLD,
                     WIDTH // 2,
                     210,
+                    glow_pulse,
                 )
-                draw_centered_text(
+                draw_glowing_centered_text(
                     screen,
                     "Press SPACE or ENTER to Play Again",
-                    FONT_LG,
+                    FONT_GAME_OVER_REPLAY,
                     PLAYER_COLOR,
                     WIDTH // 2,
                     320,
+                    glow_pulse,
                 )
             else:
-                draw_centered_text(screen, "LEARN MODE — REVIEW MISSED ITEMS", FONT_LG, ACCENT_GOLD, WIDTH // 2, 175)
+                draw_glowing_centered_text(screen, "LEARN MODE — REVIEW MISSED ITEMS", FONT_LEARN_TITLE, ACCENT_GOLD, WIDTH // 2, 175, glow_pulse)
                 if not missed_items:
-                    draw_centered_text(screen, "Zero missed questions! Clean run.", FONT_MD, PLAYER_COLOR, WIDTH // 2, 240)
+                    draw_glowing_centered_text(screen, "Zero missed questions! Clean run.", FONT_GAME_OVER_INFO, PLAYER_COLOR, WIDTH // 2, 240, glow_pulse)
                 else:
                     y_pos = 215
                     for item in missed_items[-4:]:
                         line = f"• {item['prompt']} -> {item['answer']}: {item['explanation']}"
-                        draw_centered_text(screen, line[:92], FONT_SM, TEXT_LIGHT, WIDTH // 2, y_pos)
+                        draw_glowing_centered_text(screen, line[:92], FONT_LEARN_BODY, TEXT_LIGHT, WIDTH // 2, y_pos, glow_pulse)
                         y_pos += 38
-                draw_centered_text(
+                draw_glowing_centered_text(
                     screen,
                     "Press [L] to hide notes   |   Press SPACE to Play Again",
-                    FONT_MD,
+                    FONT_LEARN_FOOTER,
                     PLAYER_COLOR,
                     WIDTH // 2,
                     520,
+                    glow_pulse,
                 )
 
         pygame.display.flip()
