@@ -2,7 +2,7 @@
   {
     "id": 1,
     "level": 1,
-    "prompt": "V = 12 V, R = 4 Ω. What is current I?",
+    "prompt": "V = 12 V, R = 4 ohms. What is current I?",
     "choices": ["3 A", "48 A", "0.33 A"],
     "answer": "3 A",
     "explanation": "Using Ohm's Law: I = V / R = 12 / 4 = 3 A."
@@ -10,7 +10,7 @@
   {
     "id": 2,
     "level": 1,
-    "prompt": "I = 2 A, R = 6 Ω. What is voltage V?",
+    "prompt": "I = 2 A, R = 6 ohms. What is voltage V?",
     "choices": ["3 V", "12 V", "8 V"],
     "answer": "12 V",
     "explanation": "Using Ohm's Law: V = I * R = 2 * 6 = 12 V."
@@ -19,17 +19,9 @@
     "id": 3,
     "level": 1,
     "prompt": "V = 10 V, I = 5 A. What is resistance R?",
-    "choices": ["50 Ω", "2 Ω", "15 Ω"],
-    "answer": "2 Ω",
-    "explanation": "Using Ohm's Law: R = V / I = 10 / 5 = 2 Ω."
-  },
-  {
-    "id": 4,
-    "level": 1,
-    "prompt": "Color code: Red (2), Violet (7), Brown (x10).",
-    "choices": ["270 Ω", "2.7 kΩ", "27 Ω"],
-    "answer": "270 Ω",
-    "explanation": "2 and 7 give 27, multiplied by 10 = 270 Ω."
+    "choices": ["50 ohms", "2 ohms", "15 ohms"],
+    "answer": "2 ohms",
+    "explanation": "Using Ohm's Law: R = V / I = 10 / 5 = 2 ohms."
   },
   {
     "id": 5,
@@ -42,9 +34,105 @@
   {
     "id": 6,
     "level": 2,
-    "prompt": "Two 10 Ω resistors in series. Total resistance?",
-    "choices": ["5 Ω", "20 Ω", "100 Ω"],
-    "answer": "20 Ω",
-    "explanation": "Series resistors add up: R_total = 10 + 10 = 20 Ω."
+    "prompt": "Two 10 ohm resistors are connected in series. What is their total resistance?",
+    "choices": ["5 ohms", "20 ohms", "100 ohms"],
+    "answer": "20 ohms",
+    "explanation": "Series resistors add: R_total = 10 + 10 = 20 ohms."
+  },
+  {
+    "id": 7,
+    "level": 2,
+    "prompt": "A signal has a period T = 0.5 s. What is its frequency f?",
+    "choices": ["0.5 Hz", "2 Hz", "5 Hz"],
+    "answer": "2 Hz",
+    "explanation": "Frequency is f = 1 / T = 1 / 0.5 = 2 Hz."
+  },
+  {
+    "id": 8,
+    "level": 2,
+    "prompt": "A wave completes one cycle every 0.02 s. What is its frequency?",
+    "choices": ["20 Hz", "50 Hz", "0.02 Hz"],
+    "answer": "50 Hz",
+    "explanation": "Frequency is f = 1 / T = 1 / 0.02 = 50 Hz."
+  },
+  {
+    "id": 9,
+    "level": 2,
+    "prompt": "A signal has frequency f = 10 Hz. What is its period T?",
+    "choices": ["10 s", "0.1 s", "0.01 s"],
+    "answer": "0.1 s",
+    "explanation": "Period is T = 1 / f = 1 / 10 = 0.1 s."
+  },
+  {
+    "id": 10,
+    "level": 2,
+    "prompt": "A signal has frequency f = 50 Hz. What is its period T?",
+    "choices": ["0.02 s", "2 s", "0.5 s"],
+    "answer": "0.02 s",
+    "explanation": "Period is T = 1 / f = 1 / 50 = 0.02 s."
+  },
+  {
+    "id": 11,
+    "level": 2,
+    "prompt": "A current of 2 A flows for 5 s. How much charge Q passes?",
+    "choices": ["2.5 C", "10 C", "7 C"],
+    "answer": "10 C",
+    "explanation": "Charge is Q = I * t = 2 * 5 = 10 C."
+  },
+  {
+    "id": 12,
+    "level": 2,
+    "prompt": "A current of 0.5 A flows for 20 s. How much charge passes?",
+    "choices": ["10 C", "40 C", "0.025 C"],
+    "answer": "10 C",
+    "explanation": "Charge is Q = I * t = 0.5 * 20 = 10 C."
+  },
+  {
+    "id": 13,
+    "level": 3,
+    "prompt": "A 20 C charge is stored at 10 V. What is the capacitance C?",
+    "choices": ["2 F", "200 F", "0.5 F"],
+    "answer": "2 F",
+    "explanation": "Capacitance is C = Q / V = 20 / 10 = 2 F."
+  },
+  {
+    "id": 14,
+    "level": 3,
+    "prompt": "A capacitor stores 6 C at 3 V. What is its capacitance?",
+    "choices": ["18 F", "2 F", "0.5 F"],
+    "answer": "2 F",
+    "explanation": "Capacitance is C = Q / V = 6 / 3 = 2 F."
+  },
+  {
+    "id": 15,
+    "level": 3,
+    "prompt": "An inductor has L = 0.1 H at f = 50 Hz. What is its inductive reactance XL? Use pi = 3.14.",
+    "choices": ["31.4 ohms", "3.14 ohms", "314 ohms"],
+    "answer": "31.4 ohms",
+    "explanation": "XL = 2 * pi * f * L = 2 * 3.14 * 50 * 0.1 = 31.4 ohms."
+  },
+  {
+    "id": 16,
+    "level": 3,
+    "prompt": "An inductor has L = 0.2 H at f = 60 Hz. What is XL? Use pi = 3.14.",
+    "choices": ["75.36 ohms", "37.68 ohms", "7.536 ohms"],
+    "answer": "75.36 ohms",
+    "explanation": "XL = 2 * pi * f * L = 2 * 3.14 * 60 * 0.2 = 75.36 ohms."
+  },
+  {
+    "id": 17,
+    "level": 3,
+    "prompt": "A device takes 100 W of input power and delivers 80 W of output power. What is its efficiency?",
+    "choices": ["80%", "20%", "125%"],
+    "answer": "80%",
+    "explanation": "Efficiency = (P_out / P_in) * 100% = (80 / 100) * 100% = 80%."
+  },
+  {
+    "id": 18,
+    "level": 3,
+    "prompt": "A motor takes 200 W of input power and delivers 150 W of output power. What is its efficiency?",
+    "choices": ["75%", "50%", "133%"],
+    "answer": "75%",
+    "explanation": "Efficiency = (P_out / P_in) * 100% = (150 / 200) * 100% = 75%."
   }
 ]
