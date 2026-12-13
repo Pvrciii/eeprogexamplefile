@@ -1,4 +1,5 @@
 import argparse
+import atexit
 import json
 import random
 from pathlib import Path
@@ -213,6 +214,15 @@ def draw_centered_text(surface, text, font, color, center_x, y):
 
 
 def main(start_immediately=False):
+    # Runtime score/review data is cleared when the game exits normally.
+    def restore_runtime_files():
+        with HIGH_SCORE_FILE.open("w", encoding="utf-8") as score_file:
+            json.dump({"high_score": 0}, score_file, indent=2)
+        with MISSED_QUESTIONS_FILE.open("w", encoding="utf-8") as missed_file:
+            json.dump([], missed_file, indent=2)
+
+    atexit.register(restore_runtime_files)
+
     questions = load_questions()
     high_score = load_high_score()
 
