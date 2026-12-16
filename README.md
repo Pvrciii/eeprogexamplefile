@@ -1,9 +1,16 @@
 # Ohm Dash
 
 **Course:** EE Programming 1  
-**Project:** [Project number]  
-**Group:** [Group name]  
-**Members:** [Name (Role)], [Name (Role)], [add or remove members as needed]
+**Project:** Project 7  
+**Group:** Group 2  
+**Members:** 
+CLEOFE, CHRISTIAN JOSH (Documentation lead, reporter),
+CLAVECILLAS, JHONIEL (Project Leader, Reporter, video editor),
+DIAZ, JOSEPH IRA D (Lead programmer, Reporter, ppt maker),
+DICEN, EVANGELINE (Programmer, Reporter),
+ESPANO, ANDEL JAY (Programmer, Reporter),
+JERAO, ALLIAH FAITH (Tester/Verifier, Reporter),
+MARAVILLA, MARWIN (Programmer, Reporter).
 
 ## Description
 
@@ -11,7 +18,7 @@ Ohm Dash is an educational arcade game for practicing electrical engineering con
 
 ## Requirements
 
-- **Python:** [Add the Python version used by your class or project.]
+- **Python:** Python 3.14
 - **Pygame:** Required for the game window and graphics.
 - **Pillow:** Optional; required to animate GIF backgrounds. Without Pillow, GIF support may be limited to a still frame.
 - **Tkinter:** Used by the launcher in `ohm_dash/gui.py`. It is included with many Python installations; verify it is available with `py -m tkinter` on Windows.
@@ -63,7 +70,7 @@ The supplied question data includes these relationships:
 | `R_total = R₁ + R₂ + …` | Each resistance is in ohms (Ω). | Calculate total resistance for series resistors. |
 | `R = (10d₁ + d₂) × 10ᵐ` | `d₁`, `d₂`: first two resistor color digits; `m`: multiplier exponent; `R`: resistance (Ω) | Decode the two significant bands and multiplier in a resistor color code. |
 
-**Formula sources:** [Add the textbook, course notes, or authoritative references used, with page/section details. The current question data contains example explanations but does not identify its original sources.]
+**Formula sources:** Tan, J. C. (2012). Electric circuit analysis. National Book Store.
 
 ## Sample Run
 
@@ -94,7 +101,7 @@ In gameplay, answer choices fall in separate lanes. Catching the correct answer 
 
 ### References
 
-- [Author or organization]. ([Year]). *[Title of textbook, course notes, or webpage]*. [Publisher or website]. [URL, if applicable]
+- Tan, J. C. (2012). Electric circuit analysis. National Book Store.
 - [Add any other sources used for formulas, question content, artwork, or code.]
 
 ### AI use
