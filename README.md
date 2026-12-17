@@ -4,13 +4,13 @@
 **Project:** Ohm Dash  
 **Group:** Group 2  
 **Members:** 
-CLEOFE, CHRISTIAN JOSH (Documentation lead, reporter)
-CLAVECILLAS, JHONIEL (Project Leader, reporter, video editor)
-DIAZ, JOSEPH IRA D (Lead programmer, reporter, ppt maker)
-DICEN, EVANGELINE (programmer, reporter)
-ESPANO, ANDEL JAY(programmer, reporter)
-JERAO, ALLIAH FAITH(programmer, reporter)
-MARAVILLA, MARWIN (tester/verifier, reporter)
+- CLEOFE, CHRISTIAN JOSH (Documentation lead, reporter)
+- CLAVECILLAS, JHONIEL (Project Leader, reporter, video editor)
+- DIAZ, JOSEPH IRA D (Lead programmer, reporter, ppt maker)
+- DICEN, EVANGELINE (programmer, reporter)
+- ESPANO, ANDEL JAY(programmer, reporter)
+- JERAO, ALLIAH FAITH(programmer, reporter)
+- MARAVILLA, MARWIN (tester/verifier, reporter)
 
 ## Description
 
